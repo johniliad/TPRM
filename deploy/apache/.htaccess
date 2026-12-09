@@ -1,0 +1,30 @@
+# TPRM static hosting behind Cloudflare — all requests pass through the
+# origin gate in serve.php, which rejects requests that lack the correct
+# X-Origin-Secret header before any file is served.
+
+RewriteEngine On
+
+# If the app is deployed in a sub-directory rather than the vhost root,
+# set RewriteBase accordingly, e.g.:  RewriteBase /tprm/
+
+# Never serve dotfiles directly.
+RewriteRule (^|/)\. - [F,L]
+
+# The gate itself must remain reachable.
+RewriteRule ^serve\.php$ - [L]
+
+# Temporary diagnostic (upload only when troubleshooting, delete afterwards).
+RewriteRule ^diag\.php$ - [L]
+
+# Everything else — pages, assets, SPA routes — goes through the gate.
+RewriteRule ^ serve.php [L,QSA]
+
+# Defense in depth: PHP flags for the front controller.
+<IfModule mod_php.c>
+    php_flag display_errors Off
+</IfModule>
+
+# Deny direct access to any leftover secret files even if a mistake is made.
+<FilesMatch "^tprm-secret">
+    Require all denied
+</FilesMatch>
