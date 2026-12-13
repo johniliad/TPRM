@@ -10,7 +10,7 @@ This walkthrough uses only the built-in synthetic fixture (`src/demo/seed.ts`). 
 
 1. Open `/` and choose **Launch synthetic workspace**.
 2. The banner marks the workspace **SYNTHETIC DEMONSTRATION**; the header's actor selector simulates local roles (Demo Administrator, Business Owner, Risk/Security/Legal Reviewer, Approver, Auditor). These are simulated identities, not real access control.
-3. The **Dashboard** shows portfolio KPIs, the inherent/residual risk matrices and concentration — note the shared-supplier exposure.
+3. The **Dashboard** opens with the **Needs attention** exception queue — overdue items first, then urgent deadlines, then data-quality gaps, each linking to where it is resolved. Portfolio KPIs, the inherent/residual risk matrices and concentration sit below the queue — note the shared-supplier exposure.
 
 ## 2. Inventory and classification
 
@@ -66,4 +66,4 @@ This walkthrough uses only the built-in synthetic fixture (`src/demo/seed.ts`). 
 
 ## What this demo does not show
 
-Real supplier data, legal verification of source texts, official RoI packaging (P1), background monitoring, authenticated multi-user control, or any network transmission. See `KNOWN_LIMITATIONS.md`.
+Real supplier data, legal verification of source texts, validated xBRL RoI packaging, background monitoring, or authenticated multi-user control. Cloud sync, evidence file storage and digest APIs involve network transmission to the operator's own server when configured — never to third parties. See `KNOWN_LIMITATIONS.md`.

@@ -2,16 +2,16 @@
 
 A browser-local demonstration of relationship-level third-party risk and resilience management for ICT and non-ICT arrangements: inventory, applicability, evidence, decisions, contracts, dependencies, monitoring, incidents and exit readiness.
 
-**Synthetic data only.** The app stores records in your browser (IndexedDB), makes no network calls, performs no regulatory filing, and does not provide compliance certification or legal advice. Local roles are simulated and are not security boundaries.
+**Synthetic data only.** The app stores records in your browser (IndexedDB), performs no regulatory filing, and does not provide compliance certification or legal advice. It makes no third-party network calls; optional same-origin APIs (cloud sync, evidence file storage, digest opt-in) are contacted only when you configure and use them. Local roles are simulated and are not security boundaries.
 
 ## Status
 
 P0 demonstration build. Notable honest limitations:
 
 - All 15 regulatory sources are `REVIEW_REQUIRED` — no legal verification performed (Gate D open)
-- DORA Register of Information export is not implemented (P1); `/app/roi` hidden
+- DORA Register of Information is a **preparatory CSV extract** (Regulation 2024/2956 categories, per-row data-quality warnings) - NOT a validated xBRL-CSV filing package
 - Incident classification requires an approved threshold pack — none bundled
-- Theme is **provisional** — brand reference capture blocked (Gate C blocked)
+- Theme is a working neutral design with iliadis.net attribution branding in chrome (header/footer, About page, disclaimers)
 
 See [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md) before drawing any conclusions from the demo.
 
@@ -37,6 +37,7 @@ The workspace seeds a full synthetic scenario: critical cloud arrangement with a
 | `npm run typecheck` | Strict TypeScript (`tsc -b`) |
 | `npm run test` | Vitest unit + integration suite (fake-indexeddb) |
 | `npm run test:e2e` | Playwright end-to-end suite (Chromium) |
+| `npm run package:apache` | Build a deployable Apache/PHP package (static files + origin gate + sync API) in `deploy-package/` |
 | `npm run capture:brand` | Brand reference capture — exits non-zero if unreachable; never fabricates tokens |
 
 ## Verification
@@ -73,7 +74,7 @@ Client-only. No backend.
 
 ## Security and privacy
 
-No third-party requests at runtime (verified by e2e interception tests), no analytics, no credentials stored, no `dangerouslySetInnerHTML`/`eval`. Strict CSP configuration in `public/_headers`. The browser database is **not encrypted** — do not enter confidential or personal data in the demonstration workspace.
+No third-party requests at runtime (verified by e2e interception tests), no analytics, no credentials stored, no `dangerouslySetInnerHTML`/`eval`. Strict CSP reference policy in `public/_headers` — inert on the Apache/PHP host; the effective production headers are configured at the Cloudflare edge (see `docs/DEPLOYMENT.md` — security response headers). The browser database is **not encrypted** — do not enter confidential or personal data in the demonstration workspace.
 
 ## License
 

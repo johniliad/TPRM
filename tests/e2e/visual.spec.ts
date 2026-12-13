@@ -1,16 +1,15 @@
 import { expect, test } from '@playwright/test';
 
-// Brand capture (ThreatPulse reference) was inaccessible during the build, so
-// the theme is PROVISIONAL. The brand gate stays BLOCKED until approved tokens
-// land; this spec records layout invariants and marks the gate state instead of
-// asserting an unverified visual match.
+// Layout invariants: no horizontal overflow at desktop, tablet and mobile
+// widths. Branding is now final (iliadis.net attribution footer); the
+// provisional-theme placeholder was removed in the branding pass.
 const WIDTHS = [1440, 768, 390] as const;
 
 test.describe('visual layout', () => {
-  test('renders without horizontal overflow and flags provisional branding', async ({ page }) => {
+  test('renders without horizontal overflow and shows the attribution footer', async ({ page }) => {
     await page.goto('/app');
     await expect(page.getByRole('heading', { name: 'Executive dashboard' })).toBeVisible();
-    await expect(page.getByText(/Provisional theme/)).toBeVisible();
+    await expect(page.getByText(/Built by Dr. John ILIADIS/)).toBeVisible();
 
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });

@@ -122,7 +122,34 @@ export async function transitionArrangement(ctx: ServiceContext, arrangementId: 
   const gateContext = await getGateContext(ctx, arrangementId);
   const result = checkTransition(target, gateContext);
   if (!result.allowed) throw new GateError(result.blockers);
-  return ctx.repo.update(ctx, 'arrangements', arrangementId, { stage: target }, { expectedRevision, rationale });
+  const updated = await ctx.repo.update(ctx, 'arrangements', arrangementId, { stage: target }, { expectedRevision, rationale });
+  if (target === 'EXITING') {
+    const checklist = [
+      ['data-return', 'Obtain written confirmation of data return from the supplier'],
+      ['data-destruction', 'Obtain data destruction certificate or written attestation from the supplier'],
+      ['access-revocation', 'Confirm revocation of all supplier access: accounts, VPN, API keys, physical badges'],
+      ['dependency-removal', 'Verify removal of nth-party dependencies recorded for this arrangement'],
+      ['final-review', 'Complete final review: lessons learned, recurring issues, records retention decision'],
+    ] as const;
+    const existingTasks = await ctx.repo.list(ctx, 'tasks');
+    for (const [key, title] of checklist) {
+      const dedupeKey = `offboard:${arrangementId}:${key}`;
+      if (existingTasks.some((task) => task.dedupeKey === dedupeKey && !task.archivedAt)) continue;
+      const task: Task = {
+        ...recordBase(ctx.workspaceId, ctx.now, await deterministicUuid(`${ctx.workspaceId}:${dedupeKey}`)),
+        arrangementId,
+        sourceType: 'offboarding',
+        sourceId: arrangementId,
+        title: `[Offboarding] ${title}`,
+        ownerId: gateContext.arrangement.ownerId,
+        dueDate: null,
+        state: 'OPEN',
+        dedupeKey,
+      };
+      await ctx.repo.create(ctx, 'tasks', task, { expectedRevision: null, rationale: 'Generate offboarding checklist item on exit transition' });
+    }
+  }
+  return updated;
 }
 
 export async function registerMaterialChange(ctx: ServiceContext, input: Omit<MaterialChange, keyof RecordBase>): Promise<MaterialChange> {

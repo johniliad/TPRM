@@ -5,7 +5,7 @@ import type { Control, ControlResponse, Evidence } from '@/domain/types';
 const base = { createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', revision: 0, archivedAt: null };
 const control: Control = { ...base, id: 'c1', workspaceId: 'w1', code: 'SEC-01', framework: 'NIST', sourceIds: [], locators: [], domain: 'Security', question: 'Control?', evidenceHint: '', mandatory: true, criticalOnly: false, ictOnly: false, weight: 1, version: '1' };
 const response: ControlResponse = { ...base, id: 'r1', workspaceId: 'w1', assessmentId: 'a1', controlId: 'c1', answer: 'MET', explanation: 'Test', evidenceIds: ['e1'], reviewerId: null, reviewedAt: null, naRationale: null, naApprovedBy: null };
-const evidence: Evidence = { ...base, id: 'e1', workspaceId: 'w1', title: 'Report', kind: 'REPORT', issuer: 'Issuer', level: 'VALIDATED', scope: 'Scope', issuedOn: '2026-01-01', expiresOn: '2026-12-31', validatedAt: '2026-01-02T00:00:00.000Z', validatedBy: 'reviewer', reference: null, sha256: null, sensitivity: 'INTERNAL', notes: '' };
+const evidence: Evidence = { ...base, id: 'e1', workspaceId: 'w1', title: 'Report', kind: 'REPORT', issuer: 'Issuer', level: 'VALIDATED', scope: 'Scope', issuedOn: '2026-01-01', expiresOn: '2026-12-31', validatedAt: '2026-01-02T00:00:00.000Z', validatedBy: 'reviewer', reference: null, sha256: null, sensitivity: 'INTERNAL', notes: '', file: null };
 
 describe('evidence evaluation', () => {
   it('downgrades expired, future-dated and inadequately validated evidence', () => {

@@ -7,8 +7,10 @@ import { deleteWorkspace } from '@/storage/workspaces';
 import { approvePolicy } from '@/application/policy';
 import { recordBase } from '@/application/helpers';
 import { Button, ConfirmDialog, DataTable, Field, LoadingState } from '@/components/ui';
+import { RiskConfigEditor } from '@/components/RiskConfigEditor';
 import type { Entity, PolicyVersion, Role, Workspace } from '@/domain/types';
 import type { ServiceContext } from '@/application/context';
+import { SyncPanel } from '@/components/SyncPanel';
 
 const ROLES: Role[] = ['ADMIN', 'BUSINESS_OWNER', 'RISK_REVIEWER', 'SECURITY_REVIEWER', 'LEGAL_REVIEWER', 'APPROVER', 'AUDITOR'];
 
@@ -24,6 +26,7 @@ function createDraftPolicy(ctx: ServiceContext, sourceIds: string[]): PolicyVers
     reviewDays: { LOW: 365, MODERATE: 180, HIGH: 90, CRITICAL: 30 },
     mandatoryEvidenceLevel: 'VALIDATED',
     segregationRequired: true,
+        riskConfig: null,
     sourceIds,
   };
 }
@@ -187,6 +190,7 @@ export default function Settings(): JSX.Element {
         <Button variant="primary" disabled={changeRole.pending}>Change role</Button>{changeRole.error ? <p className="danger-notice">{changeRole.error}</p> : null}
       </form>
 
+      <SyncPanel />
       <section className="card"><h2>Local backup</h2><p>Export one passwordless JSON snapshot or replace an existing workspace only after typing the required confirmation.</p><div className="button-row"><Button variant="primary" disabled={backupExport.pending} onClick={() => void backupExport.run(undefined).catch(() => undefined)}>Export snapshot</Button></div><Field id="replace-confirmation" label="Replace confirmation"><input id="replace-confirmation" value={replaceConfirmation} onChange={(event) => setReplaceConfirmation(event.target.value)} placeholder={`REPLACE ${serviceContext?.workspaceId ?? ''}`} /></Field><label className="file-button"><input type="file" accept=".json,application/json" onChange={(event) => { const file = event.target.files?.[0]; if (file) void backupImport.run(file).catch(() => undefined); }} />Import and replace</label>{(backupExport.error || backupImport.error || message) ? <p className="danger-notice">{backupExport.error ?? backupImport.error ?? message}</p> : null}</section>
 
       <h2>Policy history</h2>
@@ -198,7 +202,12 @@ export default function Settings(): JSX.Element {
         { key: 'threshold', label: 'Risk threshold', render: (row) => row.maxAcceptableScore },
         { key: 'review', label: 'Next review', render: (row) => row.nextReview ?? '—' },
         { key: 'updated', label: 'Updated', render: (row) => row.updatedAt },
-        { key: 'actions', label: 'Actions', render: (row) => row.status === 'DRAFT' ? <Button variant="primary" disabled={approve.pending} onClick={() => void approve.run(row.id).catch(() => undefined)}>Approve</Button> : null },
+        { key: 'actions', label: 'Actions', render: (row) => (
+          <span className="button-row">
+            {row.status === 'DRAFT' ? <Button variant="primary" disabled={approve.pending} onClick={() => void approve.run(row.id).catch(() => undefined)}>Approve</Button> : null}
+            <RiskConfigEditor policy={row} />
+          </span>
+        ) },
       ]} />
       {approve.error ? <p className="danger-notice">{approve.error}</p> : null}
     </section>

@@ -60,7 +60,7 @@ export const CONTROL_CATALOG: readonly ControlSeed[] = [
     ['04', 'Is a documented risk appetite or maximum residual risk threshold approved?', 'Approved policy threshold and escalation requirements'],
     ['05', 'Is the policy reviewed at least annually and after material change?', 'Version history, next review date and impact assessment'],
   ]),
-  ...group('INV', 'DORA', 'Inventory', ['S01', 'S05', 'S06'], ['D02', 'D10', 'N08', 'N08'], [
+  ...group('INV', 'DORA', 'Inventory', ['S01', 'S05', 'S06'], ['D02', 'D10', 'N08'], [
     ['01', 'Is the supplier legal identifier recorded or explicitly marked unknown?', 'Register extract with LEI, EUID, national identifier or unknown rationale'],
     ['02', 'Is the supplier parent or group relationship recorded?', 'Group hierarchy evidence or documented unknown'],
     ['03', 'Is a unique contractual reference recorded for the arrangement?', 'Contract or procurement reference'],
@@ -172,6 +172,22 @@ export const CONTROL_CATALOG: readonly ControlSeed[] = [
     ['03', 'Is joint incident coordination rehearsed for material services?', 'Coordination exercise or incident playbook'],
     ['04', 'Is entity reportability determined separately by a responsible human reviewer?', 'Reportability decision, rationale and clock evidence'],
   ]),
+  // N06 coverage — Implementing Regulation (EU) 2024/2690 Annex point 5.1 (supply chain security policy).
+  // Framework NIS2_2690 gates these controls to entities with an approved scope decision confirming they are
+  // subject to the implementing regulation — they do not enter assessments merely because generic NIS2 applies.
+  // Non-mandatory and PENDING-LEGAL-VERIFICATION: questions are derived verbatim from Annex 5.1.1–5.1.5 but the
+  // source retains reviewStatus REVIEW_REQUIRED, so no control here may create a lifecycle gate blocker.
+  ...group('SCP', 'NIS2_2690', 'Supply chain security policy', ['S06'], ['N06'], [
+    ['01', 'Is a supply chain security policy governing relations with direct suppliers and service providers established, implemented and applied?', 'Approved supply chain security policy with implementation evidence (Annex 5.1.1)'],
+    ['02', 'Does the policy identify the entity\'s role in the supply chain, and is that role communicated to direct suppliers and service providers?', 'Policy role statement and communication records to suppliers (Annex 5.1.1)'],
+    ['03', 'Do supplier selection and contracting criteria cover cybersecurity practices, including secure development procedures?', 'Documented selection criteria referencing practices and secure development (Annex 5.1.2(a))'],
+    ['04', 'Do the criteria address the ability of suppliers to meet the cybersecurity specifications set by the entity?', 'Selection criteria and specification-conformance requirements (Annex 5.1.2(b))'],
+    ['05', 'Do the criteria address the overall quality and resilience of ICT products and services, including embedded cybersecurity risk-management measures?', 'Criteria covering quality, resilience and product classification level (Annex 5.1.2(c))'],
+    ['06', 'Do the criteria address diversification of supply sources and limitation of vendor lock-in, where applicable?', 'Diversification criteria or documented applicability rationale (Annex 5.1.2(d))'],
+    ['07', 'Are the results of the coordinated security risk assessments of critical supply chains (Directive Art. 22(1)) taken into account in the policy, where applicable?', 'Recorded consideration of published coordinated assessments, or documented unavailability (Annex 5.1.3)'],
+    ['08', 'Do contracts with direct suppliers include security specifications based on the policy and the entity risk assessment?', 'Contract security specification clauses mapped to policy and risk assessment (Annex 5.1.4)'],
+    ['09', 'Are the selection criteria and coordinated-assessment results applied in the selection of new suppliers and in procurement processes?', 'Procurement procedure and completed selection examples (Annex 5.1.5)'],
+  ], { mandatory: false, ictOnly: true, version: 'PENDING-LEGAL-VERIFICATION' }),
   ...group('REG', 'DORA', 'Register of information', ['S01', 'S03', 'S10'], ['D02', 'D16'], [
     ['01', 'Are all ICT contractual arrangements included in the register scope?', 'Reconciled inventory including noncritical arrangements'],
     ['02', 'Is register data quality checked against the versioned official template?', 'Validation report using approved schema pack'],
@@ -220,3 +236,31 @@ export function validateCatalog(catalog: readonly ControlSeed[], sources: readon
 }
 
 export type ControlCatalogEntry = ControlSeed & Pick<Control, never>;
+
+/**
+ * Requirement locators covered by application mechanisms rather than control questions.
+ *
+ * N04 — NIS2 Directive Art. 22 coordinated supply-chain security assessments — is an EU-level
+ * process carried out by the Cooperation Group, Commission and ENISA, not an entity-level
+ * yes/no control obligation. The entity-level hook is Implementing Regulation 2024/2690
+ * Annex 5.1.3 ("take into account the results ... where applicable", covered by SCP-07) and
+ * the build specification's acceptance mechanism for N04 is a "manual source-backed risk input".
+ * That pathway exists: operators record published coordinated-assessment findings as sourced
+ * signals (SignalsPanel / signals service) linked to affected suppliers and arrangements.
+ * This annotation is the traceability record of that design decision — it is not a compliance claim.
+ */
+export interface MechanismCoverage {
+  locator: string;
+  sourceCodes: string[];
+  mechanism: string;
+  note: string;
+}
+
+export const MECHANISM_COVERAGE: readonly MechanismCoverage[] = [
+  {
+    locator: 'N04',
+    sourceCodes: ['S05'],
+    mechanism: 'signals',
+    note: 'Manual source-backed risk input: record published EU coordinated supply-chain assessment findings as signals with their source, linked to affected suppliers/arrangements; see SCP-07 for the Annex 5.1.3 policy consideration duty.',
+  },
+];

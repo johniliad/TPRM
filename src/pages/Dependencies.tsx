@@ -55,6 +55,45 @@ export default function DependenciesPage(): JSX.Element {
           </div> : null}
         </section>
       </div>
+      <h2>Concentration by country</h2>
+      {(() => {
+        const criticalFunctionIds = new Set(data.functions.filter((item) => item.criticality === 'CRITICAL_IMPORTANT').map((item) => item.id));
+        const liveArrangements = data.arrangements.filter((item) => !item.archivedAt);
+        const rows = new Map<string, { suppliers: Set<string>; arrangements: number; criticalArrangements: number }>();
+        for (const supplier of data.suppliers.filter((item) => !item.archivedAt)) {
+          const entry = rows.get(supplier.country) ?? { suppliers: new Set<string>(), arrangements: 0, criticalArrangements: 0 };
+          entry.suppliers.add(supplier.id);
+          rows.set(supplier.country, entry);
+        }
+        for (const arrangement of liveArrangements) {
+          const supplier = data.suppliers.find((item) => item.id === arrangement.supplierId);
+          if (!supplier) continue;
+          const entry = rows.get(supplier.country) ?? { suppliers: new Set<string>(), arrangements: 0, criticalArrangements: 0 };
+          entry.arrangements += 1;
+          if (arrangement.functionIds.some((id) => criticalFunctionIds.has(id))) entry.criticalArrangements += 1;
+          rows.set(supplier.country, entry);
+        }
+        const sorted = [...rows.entries()].sort((a, b) => b[1].criticalArrangements - a[1].criticalArrangements || b[1].arrangements - a[1].arrangements);
+        if (sorted.length === 0) return <p className="muted">No suppliers recorded.</p>;
+        const totalCritical = sorted.reduce((sum, [, row]) => sum + row.criticalArrangements, 0);
+        return (
+          <table className="simulation-detail">
+            <thead><tr><th>Country</th><th>Suppliers</th><th>Arrangements</th><th>Critical-function arrangements</th><th>Share of critical exposure</th></tr></thead>
+            <tbody>
+              {sorted.map(([country, row]) => (
+                <tr key={country}>
+                  <td><strong>{country}</strong></td>
+                  <td>{row.suppliers.size}</td>
+                  <td>{row.arrangements}</td>
+                  <td className={row.criticalArrangements > 0 && row.criticalArrangements >= totalCritical / 2 ? 'deadline-overdue' : ''}>{row.criticalArrangements}</td>
+                  <td>{totalCritical === 0 ? '—' : `${Math.round((row.criticalArrangements / totalCritical) * 100)}%`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        );
+      })()}
+      <p className="muted">A country holding half or more of critical-function exposure is flagged — concentration is a dependency fact, not a judgement of the country itself.</p>
       <h2>Dependency edges</h2>
       <DataTable rows={data.dependencies.filter((item) => !item.archivedAt)} caption="Supplier dependency edges" exportName="tprm-supplier-dependency-edges" columns={[
         { key: 'from', label: 'From', render: (row) => data.suppliers.find((item) => item.id === row.fromSupplierId)?.legalName },

@@ -19,3 +19,7 @@ deploy-package/
 tprm-secret.php
 **/tprm-secret.php
 
+
+tprm-config.php
+**/tprm-config.php
+*.tsbuildinfo

@@ -1,5 +1,6 @@
 import type { Answer, Assessment, AssessmentSnapshot, ControlResponse, Id, ISODate } from '@/domain/types';
 import { controlApplicability } from '@/domain/applicability';
+import { computeInherentRisk, controlIncludedAtDepth, tierRequirements, DEFAULT_RISK_CONFIG } from '@/domain/inherentRisk';
 import { ConflictError, ValidationError } from '@/storage/repository';
 import type { ServiceContext } from './context';
 import { requireIndependentReviewer, requireRole, requireCurrentPolicy } from './context';
@@ -17,12 +18,16 @@ export async function createAssessment(ctx: ServiceContext, arrangementId: Id): 
     requireCurrentPolicy(ctx),
   ]);
   const linkedFunctions = functions.filter((item) => arrangement.functionIds.includes(item.id));
+  const riskConfig = policy.riskConfig ?? DEFAULT_RISK_CONFIG;
+  const inherent = computeInherentRisk(arrangement, linkedFunctions, riskConfig);
+  const requirements = tierRequirements(inherent.tier, riskConfig);
   const applicableControlIds = controls
     .filter((control) => !control.archivedAt)
     .filter((control) => {
       const applicability = controlApplicability(control, arrangement, linkedFunctions, scopes);
       return applicability === 'APPLICABLE' || applicability === 'REVIEW_REQUIRED';
     })
+    .filter((control) => controlIncludedAtDepth(control, requirements.assessmentDepth))
     .map((control) => control.id)
     .sort();
   if (applicableControlIds.length === 0) throw new ValidationError('No controls are applicable; resolve scope before assessment');
@@ -31,7 +36,7 @@ export async function createAssessment(ctx: ServiceContext, arrangementId: Id): 
     arrangementId,
     policyVersionId: policy.id,
     controlIds: applicableControlIds,
-    templateVersion: 'P0-DRAFT-2026-12-08',
+    templateVersion: `T1-2026-07-tier${inherent.tier}-${requirements.assessmentDepth.toLowerCase()}`,
     state: 'DRAFT',
     assessorId: ctx.actorId,
     reviewerId: null,

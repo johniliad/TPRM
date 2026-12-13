@@ -30,6 +30,12 @@ export interface TableMap {
   auditEvents: T.AuditEvent;
   tasks: T.Task;
   snapshots: T.AssessmentSnapshot;
+  externalSignals: T.ExternalSignal;
+  questionnaires: T.Questionnaire;
+  riskExceptions: T.RiskException;
+  obligations: T.Obligation;
+  kpiSnapshots: T.KpiSnapshot;
+  questionnaireMappings: T.QuestionnaireMapping;
 }
 
 export type TableName = keyof TableMap;
@@ -40,6 +46,7 @@ export const TABLE_NAMES = [
   'dependencies', 'sources', 'controls', 'assessments', 'responses', 'evidence', 'scenarios',
   'findings', 'decisions', 'contracts', 'clauses', 'slas', 'measurements', 'reviews', 'changes',
   'incidents', 'notifications', 'exitPlans', 'policies', 'auditEvents', 'tasks', 'snapshots',
+  'externalSignals', 'questionnaires', 'riskExceptions', 'obligations', 'kpiSnapshots', 'questionnaireMappings',
 ] as const satisfies readonly TableName[];
 
 export interface ForeignKeyRelation {
@@ -130,4 +137,20 @@ export const RELATIONS: readonly ForeignKeyRelation[] = [
   { table: 'tasks', field: 'arrangementId', target: 'arrangements', nullable: true },
   { table: 'tasks', field: 'ownerId', target: 'actors' },
   { table: 'snapshots', field: 'assessmentId', target: 'assessments' },
+  { table: 'externalSignals', field: 'supplierId', target: 'suppliers' },
+  { table: 'externalSignals', field: 'arrangementId', target: 'arrangements', nullable: true },
+  { table: 'externalSignals', field: 'findingId', target: 'findings', nullable: true },
+  { table: 'externalSignals', field: 'triagedBy', target: 'actors', nullable: true },
+  { table: 'questionnaires', field: 'arrangementId', target: 'arrangements' },
+  { table: 'questionnaires', field: 'supplierId', target: 'suppliers' },
+  { table: 'questionnaires', field: 'assessmentId', target: 'assessments', nullable: true },
+  { table: 'riskExceptions', field: 'arrangementId', target: 'arrangements' },
+  { table: 'riskExceptions', field: 'findingId', target: 'findings', nullable: true },
+  { table: 'riskExceptions', field: 'scenarioId', target: 'scenarios', nullable: true },
+  { table: 'riskExceptions', field: 'approverId', target: 'actors' },
+  { table: 'obligations', field: 'arrangementId', target: 'arrangements' },
+  { table: 'obligations', field: 'contractId', target: 'contracts', nullable: true },
+  { table: 'obligations', field: 'ownerId', target: 'actors' },
+  { table: 'obligations', field: 'evidenceIds', target: 'evidence', array: true },
+  { table: 'questionnaireMappings', field: 'controlId', target: 'controls' },
 ];

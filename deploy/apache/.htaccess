@@ -16,6 +16,9 @@ RewriteRule ^serve\.php$ - [L]
 # Temporary diagnostic (upload only when troubleshooting, delete afterwards).
 RewriteRule ^diag\.php$ - [L]
 
+# The sync API enforces its own origin-secret gate + Cloudflare Access auth.
+RewriteRule ^api/ - [L]
+
 # Everything else — pages, assets, SPA routes — goes through the gate.
 RewriteRule ^ serve.php [L,QSA]
 

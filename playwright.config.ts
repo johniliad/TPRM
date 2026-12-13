@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
+  // Network-share latency makes parallel workers flaky; serial execution is slow but the only trustworthy mode here.
+  workers: 1,
   testDir: './tests/e2e',
   timeout: 30_000,
   retries: process.env.CI ? 1 : 0,

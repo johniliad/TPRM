@@ -5,6 +5,7 @@ import { ErrorState, LoadingState } from '@/components/ui';
 import { useWorkspace } from './WorkspaceProvider';
 
 const Landing = lazy(() => import('@/pages/Landing'));
+const About = lazy(() => import('@/pages/About'));
 const Dashboard = lazy(() => import('@/pages/Dashboard'));
 const MyWork = lazy(() => import('@/pages/MyWork'));
 const ImportPage = lazy(() => import('@/pages/Import'));
@@ -43,6 +44,7 @@ export default function App(): JSX.Element {
     <Suspense fallback={<LoadingState label="Loading application…" />}>
       <Routes>
         <Route path="/" element={<Landing />} />
+        <Route path="/about" element={<About />} />
         <Route path="/app" element={<WorkspaceGate />}>
           <Route index element={<Dashboard />} />
           <Route path="my-work" element={<MyWork />} />

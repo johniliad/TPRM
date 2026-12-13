@@ -113,9 +113,9 @@ Line numbers are actual source lines at generation time. Statuses: VERIFIED = co
 
 | Item | Status |
 |---|---|
-| `src/regulatory/dora/*` RoI schema/validation/export + `tests/integration/roi.test.ts` + `/app/roi` page | NOT_IMPLEMENTED — P1 per spec §07; official validator and sample package unavailable, no fabricated pack shipped |
+| xBRL-CSV validated RoI submission package | NOT_IMPLEMENTED — the Reports page ships a preparatory CSV extract (Regulation 2024/2956 categories + data-quality warnings); official taxonomy mapping/validation remains the filer's responsibility |
 | Approved incident threshold pack for `classifyDoraIncident` | BLOCKED — pending official RTS 2024/1772 review; app requires a pack and never self-declares reportability |
-| ThreatPulse brand capture (`scripts/capture-brand.mjs`) | BLOCKED — reference site inaccessible; theme labelled PROVISIONAL, footer shows pending verification, visual.spec marks gate BLOCKED semantics |
+| ThreatPulse brand capture (`scripts/capture-brand.mjs`) | SUPERSEDED — capture never ran; final branding is iliadis.net attribution chrome (About page, header/footer links, disclaimers) per owner direction, visual.spec asserts attribution footer |
 | P2 production mode (server, auth, tenant isolation, encryption at rest, real RBAC) | NOT_IMPLEMENTED — out of P0/P1 scope per spec §12 |
 | Firefox/WebKit e2e projects | PARTIAL — only Chromium in `playwright.config.ts` projects |
 | Coverage thresholds 90/80 | NOT VERIFIED — coverage provider configured but no measured run in this build; no coverage claim is made |

@@ -150,6 +150,7 @@ export const arrangementSchema = z.object({
   alternatives: stringArray,
   annualCostMinor: z.union([nonNegativeNumber, z.null()]),
   currency: z.union([currencySchema, z.null()]),
+  accessLevel: z.enum(['NONE', 'LIMITED', 'PRIVILEGED', 'UNKNOWN']).default('UNKNOWN'),
 }).strict().superRefine((value, ctx) => {
   if (value.startDate && value.endDate && value.endDate < value.startDate) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['endDate'], message: 'End date must be on or after start date' });
@@ -251,6 +252,12 @@ export const evidenceSchema = z.object({
   sha256: z.union([z.string().regex(/^[a-f0-9]{64}$/), z.null()]),
   sensitivity: z.enum(['PUBLIC', 'INTERNAL', 'RESTRICTED']),
   notes: longText(),
+  file: z.object({
+    fileName: text(),
+    sizeBytes: nonNegativeNumber,
+    sha256: z.string().regex(/^[a-f0-9]{64}$/),
+    uploadedAt: dateTimeSchema,
+  }).strict().nullable().default(null),
 }).strict().superRefine((value, ctx) => {
   if (value.issuedOn && value.expiresOn && value.expiresOn < value.issuedOn) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['expiresOn'], message: 'Expiry cannot precede issue date' });
@@ -456,6 +463,31 @@ export const policyVersionSchema = z.object({
   mandatoryEvidenceLevel: evidenceLevelSchema,
   segregationRequired: z.boolean(),
   sourceIds: idArray,
+  riskConfig: z.object({
+    weights: z.object({
+      functionCriticality: finiteNumber.positive(),
+      personalData: finiteNumber.positive(),
+      dataClasses: finiteNumber.positive(),
+      accessLevel: finiteNumber.positive(),
+      substitutability: finiteNumber.positive(),
+      geography: finiteNumber.positive(),
+      costConcentration: finiteNumber.positive(),
+    }).strict(),
+    tierThresholds: z.object({
+      tier1: finiteNumber.positive().max(100),
+      tier2: finiteNumber.positive().max(100),
+    }).strict(),
+    reassessMonths: z.object({
+      '1': z.number().int().positive(),
+      '2': z.number().int().positive(),
+      '3': z.number().int().positive(),
+    }).strict(),
+    remediationDays: z.object({
+      '1': z.object({ CRITICAL: z.number().int().positive(), HIGH: z.number().int().positive(), MEDIUM: z.number().int().positive(), LOW: z.number().int().positive() }).strict(),
+      '2': z.object({ CRITICAL: z.number().int().positive(), HIGH: z.number().int().positive(), MEDIUM: z.number().int().positive(), LOW: z.number().int().positive() }).strict(),
+      '3': z.object({ CRITICAL: z.number().int().positive(), HIGH: z.number().int().positive(), MEDIUM: z.number().int().positive(), LOW: z.number().int().positive() }).strict(),
+    }).strict(),
+  }).strict().nullable().default(null),
 }).strict().superRefine((value, ctx) => {
   if (value.status === 'APPROVED' && (!value.approvedBy || !value.approvedAt)) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['approvedBy'], message: 'Approved policy requires approver and approval time' });
@@ -498,6 +530,94 @@ export const assessmentSnapshotSchema = z.object({
   blockers: z.array(text(2_000)).max(10_000),
 }).strict();
 
+export const externalSignalSchema = z.object({
+  ...base,
+  supplierId: idSchema,
+  arrangementId: nullableId,
+  observedAt: dateSchema,
+  source: text(),
+  category: z.enum(['BREACH_NEWS', 'SANCTIONS', 'RATING_CHANGE', 'ADVERSE_MEDIA', 'OUTAGE', 'FINANCIAL', 'OTHER']),
+  severity: z.enum(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO']),
+  state: z.enum(['NEW', 'TRIAGED', 'FINDING_RAISED', 'DISMISSED']),
+  title: text(),
+  details: longText(),
+  findingId: nullableId,
+  triagedBy: nullableId,
+  triagedAt: nullableDateTime,
+}).strict();
+
+export const questionnaireItemSchema = z.object({
+  key: text(100),
+  controlId: nullableId,
+  question: text(2_000),
+  evidenceHint: z.string().trim().max(2_000),
+  answer: z.union([answerSchema, z.null()]),
+  comment: z.string().trim().max(2_000),
+}).strict();
+
+export const questionnaireSchema = z.object({
+  ...base,
+  arrangementId: idSchema,
+  supplierId: idSchema,
+  title: text(),
+  state: z.enum(['DRAFT', 'ISSUED', 'RETURNED', 'IMPORTED']),
+  items: z.array(questionnaireItemSchema).max(2_000),
+  issuedAt: nullableDateTime,
+  returnedAt: nullableDateTime,
+  assessmentId: nullableId,
+}).strict();
+
+export const riskExceptionSchema = z.object({
+  ...base,
+  arrangementId: idSchema,
+  findingId: nullableId,
+  scenarioId: nullableId,
+  title: text(),
+  rationale: text(2_000),
+  compensatingControls: z.string().trim().max(2_000),
+  approverId: idSchema,
+  approvedAt: dateTimeSchema,
+  expiresOn: dateSchema,
+  state: z.enum(['ACTIVE', 'EXPIRED', 'REVOKED']),
+}).strict();
+
+export const obligationSchema = z.object({
+  ...base,
+  arrangementId: idSchema,
+  contractId: nullableId,
+  kind: z.enum(['NOTICE_DEADLINE', 'AUDIT_RIGHT', 'DATA_LOCATION', 'EXIT_ASSISTANCE', 'SUBCONTRACTING_CONSENT', 'TERMINATION', 'OTHER']),
+  title: text(),
+  description: z.string().trim().max(2_000),
+  dueDate: nullableDate,
+  ownerId: idSchema,
+  state: z.enum(['OPEN', 'FULFILLED', 'BREACHED', 'WAIVED']),
+  evidenceIds: idArray,
+}).strict();
+
+export const kpiSnapshotSchema = z.object({
+  ...base,
+  capturedAt: dateTimeSchema,
+  metrics: z.object({
+    openFindingsCritical: z.number().int().nonnegative(),
+    openFindingsHigh: z.number().int().nonnegative(),
+    openFindingsOther: z.number().int().nonnegative(),
+    overdueTasks: z.number().int().nonnegative(),
+    evidenceEffective: z.number().int().nonnegative(),
+    evidenceIneffective: z.number().int().nonnegative(),
+    unknownCriticalityFunctions: z.number().int().nonnegative(),
+    arrangementsActive: z.number().int().nonnegative(),
+    arrangementsTotal: z.number().int().nonnegative(),
+  }).strict(),
+}).strict();
+
+export const questionnaireMappingSchema = z.object({
+  ...base,
+  frameworkLabel: text(100),
+  externalId: text(100),
+  controlId: idSchema,
+  note: z.string().trim().max(500),
+}).strict();
+
 const schemaMap = {
   workspaces: workspaceSchema,
   actors: actorSchema,
@@ -528,6 +648,12 @@ const schemaMap = {
   auditEvents: auditEventSchema,
   tasks: taskSchema,
   snapshots: assessmentSnapshotSchema,
+  externalSignals: externalSignalSchema,
+  questionnaires: questionnaireSchema,
+  riskExceptions: riskExceptionSchema,
+  obligations: obligationSchema,
+  kpiSnapshots: kpiSnapshotSchema,
+  questionnaireMappings: questionnaireMappingSchema,
 } satisfies Record<TableName, z.ZodTypeAny>;
 
 type SchemaOutput<K extends TableName> = z.output<(typeof schemaMap)[K]>;
@@ -541,6 +667,8 @@ const agreement: SchemaAgreement = {
   decisions: true, contracts: true, clauses: true, slas: true, measurements: true,
   reviews: true, changes: true, incidents: true, notifications: true, exitPlans: true,
   policies: true, auditEvents: true, tasks: true, snapshots: true,
+  externalSignals: true, questionnaires: true,
+  riskExceptions: true, obligations: true, kpiSnapshots: true, questionnaireMappings: true,
 };
 void agreement;
 

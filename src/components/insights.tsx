@@ -63,7 +63,7 @@ export function DeadlineRadar({ items, onOpen }: { items: readonly DeadlineItem[
     <section className="card">
       <h2>Deadline radar <span className="muted">next 90 days</span></h2>
       {items.length === 0 ? <p className="muted">No evidence, decision, renewal, notice or review deadlines in the horizon.</p> : (
-        <div className="radar-wrap"><table className="radar-table">
+        <div className="radar-wrap" tabIndex={0}><table className="radar-table">
           <caption className="visually-hidden">Upcoming and overdue deadlines</caption>
           <thead><tr><th>Date</th><th>Kind</th><th>Item</th><th>Status</th></tr></thead>
           <tbody>
@@ -127,7 +127,7 @@ export function DataQualityCard({ rows, onOpen }: { rows: readonly DataQualityRo
     <section className="card">
       <h2>Data quality</h2>
       <p className="muted">Unresolved unknowns stay visible — they are gaps to close, not noise to hide. {total === 0 ? 'No tracked gaps detected.' : `${total} tracked gap(s).`}</p>
-      <div className="radar-wrap"><table className="radar-table">
+      <div className="radar-wrap" tabIndex={0}><table className="radar-table">
         <caption className="visually-hidden">Data quality gaps</caption>
         <thead><tr><th>Gap</th><th>Count</th><th>Why it matters</th></tr></thead>
         <tbody>
@@ -140,6 +140,96 @@ export function DataQualityCard({ rows, onOpen }: { rows: readonly DataQualityRo
           ))}
         </tbody>
       </table></div>
+    </section>
+  );
+}
+
+export interface EntityRollupRow {
+  entityId: string;
+  name: string;
+  depth: number;
+  ownArrangements: number;
+  totalArrangements: number;
+  activeArrangements: number;
+  highRiskCount: number;
+  overdueFindings: number;
+}
+
+export function entityRollup(input: {
+  entities: readonly { id: string; name: string; parentId: string | null; archivedAt: string | null }[];
+  arrangements: readonly { id: string; entityId: string; stage: string; archivedAt: string | null }[];
+  highRiskArrangementIds: ReadonlySet<string>;
+  overdueFindingArrangementIds: ReadonlySet<string>;
+}): EntityRollupRow[] {
+  const liveEntities = input.entities.filter((item) => !item.archivedAt);
+  const childrenOf = new Map<string | null, string[]>();
+  for (const entity of liveEntities) {
+    const list = childrenOf.get(entity.parentId) ?? [];
+    list.push(entity.id);
+    childrenOf.set(entity.parentId, list);
+  }
+  const descendants = (id: string): string[] => {
+    const result: string[] = [];
+    const queue = [...(childrenOf.get(id) ?? [])];
+    while (queue.length > 0) {
+      const next = queue.shift();
+      if (next === undefined || result.includes(next)) continue;
+      result.push(next);
+      queue.push(...(childrenOf.get(next) ?? []));
+    }
+    return result;
+  };
+  const live = input.arrangements.filter((item) => !item.archivedAt);
+  const rows: EntityRollupRow[] = [];
+  const walk = (id: string, depth: number): void => {
+    const entity = liveEntities.find((item) => item.id === id);
+    if (!entity) return;
+    const scope = [id, ...descendants(id)];
+    const inScope = live.filter((item) => scope.includes(item.entityId));
+    const own = live.filter((item) => item.entityId === id);
+    rows.push({
+      entityId: id,
+      name: entity.name,
+      depth,
+      ownArrangements: own.length,
+      totalArrangements: inScope.length,
+      activeArrangements: inScope.filter((item) => item.stage === 'ACTIVE').length,
+      highRiskCount: inScope.filter((item) => input.highRiskArrangementIds.has(item.id)).length,
+      overdueFindings: inScope.filter((item) => input.overdueFindingArrangementIds.has(item.id)).length,
+    });
+    for (const child of childrenOf.get(id) ?? []) walk(child, depth + 1);
+  };
+  for (const root of childrenOf.get(null) ?? []) walk(root, 0);
+  // Orphan entities whose parent is missing or archived still appear.
+  for (const entity of liveEntities) {
+    if (!rows.some((row) => row.entityId === entity.id)) walk(entity.id, 0);
+  }
+  return rows;
+}
+
+export function EntityRollupCard({ rows }: { rows: readonly EntityRollupRow[] }): JSX.Element {
+  return (
+    <section className="card">
+      <h2>Multi-entity rollup</h2>
+      <p className="muted">Totals include subsidiary entities. High risk counts arrangements with HIGH or CRITICAL residual scenarios.</p>
+      {rows.length === 0 ? <p className="muted">No entities recorded — create them in Settings.</p> : (
+        <div className="radar-wrap" tabIndex={0}><table className="radar-table">
+          <caption className="visually-hidden">Per-entity arrangement rollup</caption>
+          <thead><tr><th>Entity</th><th>Own arr.</th><th>Group arr.</th><th>Active</th><th>High/critical risk</th><th>Overdue findings</th></tr></thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.entityId}>
+                <td style={{ paddingLeft: `${0.5 + row.depth * 1.25}rem` }}>{row.name}</td>
+                <td>{row.ownArrangements}</td>
+                <td><strong>{row.totalArrangements}</strong></td>
+                <td>{row.activeArrangements}</td>
+                <td className={row.highRiskCount > 0 ? 'deadline-overdue' : ''}>{row.highRiskCount}</td>
+                <td>{row.overdueFindings}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+      )}
     </section>
   );
 }

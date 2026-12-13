@@ -5,6 +5,7 @@ import { useWorkspaceQuery } from '@/hooks/useWorkspaceQuery';
 import { useMutation } from '@/hooks/useMutation';
 import { cancelTask, completeTask, refreshMonitoring } from '@/application/monitoring';
 import { Button, DataTable, EmptyState, Field, LoadingState } from '@/components/ui';
+import { RationalePrompt } from '@/components/RationalePrompt';
 import type { Task } from '@/domain/types';
 
 function sourcePath(task: Task): string | null {
@@ -30,13 +31,13 @@ export default function MyWork(): JSX.Element {
     tasks: await ctx.repo.list(ctx, 'tasks'),
     arrangements: await ctx.repo.list(ctx, 'arrangements'),
   }), [now]);
-  const complete = useMutation<string, undefined>(async (taskId) => {
+  const complete = useMutation<{ taskId: string; rationale: string }, undefined>(async ({ taskId, rationale }) => {
     if (!serviceContext) throw new Error('Workspace not ready');
-    await completeTask(serviceContext, taskId, 'Complete work item from personal queue');
+    await completeTask(serviceContext, taskId, rationale);
   });
-  const cancel = useMutation<string, undefined>(async (taskId) => {
+  const cancel = useMutation<{ taskId: string; rationale: string }, undefined>(async ({ taskId, rationale }) => {
     if (!serviceContext) throw new Error('Workspace not ready');
-    await cancelTask(serviceContext, taskId, 'Cancel work item with documented rationale from personal queue');
+    await cancelTask(serviceContext, taskId, rationale);
   });
   const refreshTasks = useMutation<undefined, undefined>(async () => {
     if (!serviceContext) throw new Error('Workspace not ready');
@@ -70,8 +71,8 @@ export default function MyWork(): JSX.Element {
         return (
           <span className="button-row">
             {path ? <Button onClick={() => navigate(path)}>Open</Button> : null}
-            <Button variant="primary" disabled={complete.pending} onClick={() => void complete.run(task.id).catch(() => undefined)}>Done</Button>
-            <Button disabled={cancel.pending} onClick={() => void cancel.run(task.id).catch(() => undefined)}>Cancel</Button>
+            <RationalePrompt actionLabel="Done" variant="primary" pending={complete.pending} promptLabel="How was this work resolved? (recorded in the audit chain)" placeholder="e.g. Renewal reviewed with the account manager - contract extended to 2027" onConfirm={(rationale) => void complete.run({ taskId: task.id, rationale }).catch(() => undefined)} />
+            <RationalePrompt actionLabel="Cancel" pending={cancel.pending} promptLabel="Why is this work item being cancelled? (recorded in the audit chain)" placeholder="e.g. Arrangement terminated - task no longer applicable" onConfirm={(rationale) => void cancel.run({ taskId: task.id, rationale }).catch(() => undefined)} />
           </span>
         );
       },
@@ -83,7 +84,7 @@ export default function MyWork(): JSX.Element {
       <header className="page-header">
         <div>
           <h1>My work</h1>
-          <p>Deterministic governance work items owned by the active simulated actor. Completing a task here does not resolve the underlying obligation — open the source record to remediate it.</p>
+          <p>Work items owned by you. Marking a task done here records that you handled it - open the source record to resolve the underlying obligation.</p>
         </div>
         <Button variant="primary" disabled={refreshTasks.pending} onClick={() => void refreshTasks.run(undefined).catch(() => undefined)}>Refresh work items</Button>
       </header>
@@ -92,7 +93,7 @@ export default function MyWork(): JSX.Element {
       </div>
       {(complete.error || cancel.error || refreshTasks.error) ? <p className="danger-notice">{complete.error ?? cancel.error ?? refreshTasks.error}</p> : null}
       <h2>Open ({open.length})</h2>
-      {open.length === 0 ? <EmptyState title="Queue clear" description="No open deterministic work items in this scope. Refresh derives items from renewals, reviews, SLA state, expired evidence, overdue findings, expired decisions, pending changes, exit tests and notifications." /> : (
+      {open.length === 0 ? <EmptyState title="Queue clear" description="No open work items. Refreshing scans renewals, reviews, expired evidence, overdue findings, expiring decisions, pending changes, exit tests and notifications for new work." /> : (
         <DataTable rows={open} caption="Open work items" exportName="tprm-open-work-items" columns={columns(true)} />
       )}
       <h2>Completed and cancelled ({closed.length})</h2>

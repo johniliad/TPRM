@@ -15,7 +15,7 @@ function supplier(id: string, scopeId: string): Supplier {
 }
 
 function arrangement(id: string, entityId: string, supplierId: string, ownerId: string, functionId: string): Arrangement {
-  return { id, workspaceId, createdAt: NOW, updatedAt: NOW, revision: 0, archivedAt: null, entityId, supplierId, reference: `T-${id.slice(-4)}`, name: 'Test arrangement', serviceKind: 'ICT', serviceTypeCode: null, ownerId, functionIds: [functionId], stage: 'DRAFT', startDate: null, endDate: null, renewalDate: null, noticeDays: null, deliveryCountries: ['GR'], processingCountries: ['GR'], storageCountries: ['GR'], personalData: 'NO', dataClasses: [], substitutability: 'UNKNOWN', alternatives: [], annualCostMinor: null, currency: null };
+  return { id, workspaceId, createdAt: NOW, updatedAt: NOW, revision: 0, archivedAt: null, entityId, supplierId, reference: `T-${id.slice(-4)}`, name: 'Test arrangement', serviceKind: 'ICT', serviceTypeCode: null, ownerId, functionIds: [functionId], stage: 'DRAFT', startDate: null, endDate: null, renewalDate: null, noticeDays: null, deliveryCountries: ['GR'], processingCountries: ['GR'], storageCountries: ['GR'], personalData: 'NO', dataClasses: [], substitutability: 'UNKNOWN', alternatives: [], annualCostMinor: null, currency: null, accessLevel: 'UNKNOWN' };
 }
 
 describe('Repository', () => {

@@ -4,6 +4,7 @@ import { Repository } from '@/storage/repository';
 import { db } from '@/storage/db';
 import { createWorkspace, getWorkspace, listWorkspaces, LOCAL_MODE_DISCLAIMER } from '@/storage/workspaces';
 import type { ServiceContext } from '@/application/context';
+import { useAutoSync } from '@/sync/useAutoSync';
 
 interface WorkspaceContextValue {
   workspace: Workspace | null;
@@ -75,6 +76,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const timer = window.setInterval(() => setNow(new Date().toISOString()), 30_000);
     return () => window.clearInterval(timer);
   }, []);
+
+  useAutoSync(workspace?.id ?? null);
 
   const actor = actors.find((item) => item.id === actorId) ?? actors[0] ?? null;
   const serviceContext = useMemo<ServiceContext | null>(() => {

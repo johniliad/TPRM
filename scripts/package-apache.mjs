@@ -25,6 +25,7 @@ mkdirSync(out, { recursive: true });
 cpSync(dist, out, { recursive: true });
 copyFileSync(join(root, 'deploy', 'apache', 'serve.php'), join(out, 'serve.php'));
 copyFileSync(join(root, 'deploy', 'apache', '.htaccess'), join(out, '.htaccess'));
+cpSync(join(root, 'deploy', 'apache', 'api'), join(out, 'api'), { recursive: true });
 
 // Guard: refuse to package anything that looks like a real secret file.
 const forbidden = [];
@@ -32,7 +33,7 @@ const scan = (dir) => {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) scan(full);
-    else if (/^tprm-secret(?!\.example)/.test(entry) || entry === '.env') forbidden.push(full);
+    else if ( /^tprm-(secret|config)(?!\.example)/.test(entry) || entry === '.env') forbidden.push(full);
   }
 };
 scan(out);

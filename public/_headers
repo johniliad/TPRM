@@ -1,3 +1,20 @@
+# WARNING — THIS FILE IS INERT ON THE PRODUCTION HOST.
+#
+# This is the Cloudflare Pages `_headers` convention, but tprm.iliadis.net is
+# served by Apache/PHP behind Cloudflare — nothing consumes this file there.
+# It is deployed to the webroot as inert bytes and is NOT the effective policy.
+#
+# It is kept in the repository ONLY as the version-controlled reference for the
+# security response headers that must be configured manually at the Cloudflare
+# edge (Response Header Transform Rules for the hostname). The effective
+# production policy is whatever is configured in the Cloudflare dashboard —
+# see docs/DEPLOYMENT.md section "Security response headers" for the exact
+# operator procedure and the current-versus-target state.
+#
+# If you change values here, you must apply the same change at the Cloudflare
+# edge or the repository will overstate production reality — the failure mode
+# this annotation exists to prevent.
+
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
   X-Content-Type-Options: nosniff

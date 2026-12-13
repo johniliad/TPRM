@@ -104,6 +104,7 @@ export interface Arrangement extends RecordBase {
   alternatives: string[];
   annualCostMinor: number | null;
   currency: string | null;
+  accessLevel: 'NONE' | 'LIMITED' | 'PRIVILEGED' | 'UNKNOWN';
 }
 
 export interface Dependency extends RecordBase {
@@ -187,6 +188,7 @@ export interface Evidence extends RecordBase {
   sha256: string | null;
   sensitivity: 'PUBLIC' | 'INTERNAL' | 'RESTRICTED';
   notes: string;
+  file: { fileName: string; sizeBytes: number; sha256: string; uploadedAt: ISODateTime } | null;
 }
 
 export interface RiskScenario extends RecordBase {
@@ -355,6 +357,104 @@ export interface PolicyVersion extends RecordBase {
   mandatoryEvidenceLevel: EvidenceLevel;
   segregationRequired: boolean;
   sourceIds: Id[];
+  riskConfig: RiskScaleConfigData | null;
+}
+
+export interface RiskScaleConfigData {
+  weights: {
+    functionCriticality: number;
+    personalData: number;
+    dataClasses: number;
+    accessLevel: number;
+    substitutability: number;
+    geography: number;
+    costConcentration: number;
+  };
+  tierThresholds: { tier1: number; tier2: number };
+  reassessMonths: Record<'1' | '2' | '3', number>;
+  remediationDays: Record<'1' | '2' | '3', Record<'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW', number>>;
+}
+
+export interface ExternalSignal extends RecordBase {
+  supplierId: Id;
+  arrangementId: Id | null;
+  observedAt: ISODate;
+  source: string;
+  category: 'BREACH_NEWS' | 'SANCTIONS' | 'RATING_CHANGE' | 'ADVERSE_MEDIA' | 'OUTAGE' | 'FINANCIAL' | 'OTHER';
+  severity: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' | 'INFO';
+  state: 'NEW' | 'TRIAGED' | 'FINDING_RAISED' | 'DISMISSED';
+  title: string;
+  details: string;
+  findingId: Id | null;
+  triagedBy: Id | null;
+  triagedAt: ISODateTime | null;
+}
+
+export interface QuestionnaireItem {
+  key: string;
+  controlId: Id | null;
+  question: string;
+  evidenceHint: string;
+  answer: 'MET' | 'PARTIAL' | 'NOT_MET' | 'UNKNOWN' | 'NA' | null;
+  comment: string;
+}
+
+export interface RiskException extends RecordBase {
+  arrangementId: Id;
+  findingId: Id | null;
+  scenarioId: Id | null;
+  title: string;
+  rationale: string;
+  compensatingControls: string;
+  approverId: Id;
+  approvedAt: ISODateTime;
+  expiresOn: ISODate;
+  state: 'ACTIVE' | 'EXPIRED' | 'REVOKED';
+}
+
+export interface Obligation extends RecordBase {
+  arrangementId: Id;
+  contractId: Id | null;
+  kind: 'NOTICE_DEADLINE' | 'AUDIT_RIGHT' | 'DATA_LOCATION' | 'EXIT_ASSISTANCE' | 'SUBCONTRACTING_CONSENT' | 'TERMINATION' | 'OTHER';
+  title: string;
+  description: string;
+  dueDate: ISODate | null;
+  ownerId: Id;
+  state: 'OPEN' | 'FULFILLED' | 'BREACHED' | 'WAIVED';
+  evidenceIds: Id[];
+}
+
+export interface KpiSnapshot extends RecordBase {
+  capturedAt: ISODateTime;
+  metrics: {
+    openFindingsCritical: number;
+    openFindingsHigh: number;
+    openFindingsOther: number;
+    overdueTasks: number;
+    evidenceEffective: number;
+    evidenceIneffective: number;
+    unknownCriticalityFunctions: number;
+    arrangementsActive: number;
+    arrangementsTotal: number;
+  };
+}
+
+export interface QuestionnaireMapping extends RecordBase {
+  frameworkLabel: string;
+  externalId: string;
+  controlId: Id;
+  note: string;
+}
+
+export interface Questionnaire extends RecordBase {
+  arrangementId: Id;
+  supplierId: Id;
+  title: string;
+  state: 'DRAFT' | 'ISSUED' | 'RETURNED' | 'IMPORTED';
+  items: QuestionnaireItem[];
+  issuedAt: ISODateTime | null;
+  returnedAt: ISODateTime | null;
+  assessmentId: Id | null;
 }
 
 export interface AuditEvent {

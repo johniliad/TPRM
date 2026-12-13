@@ -6,15 +6,17 @@ import { aggregateRisk, assessScenario } from '@/domain/risk';
 import { concentrationReport } from '@/domain/dependencies';
 import { deriveTasks } from '@/application/monitoring';
 import { KpiCard, RiskMatrix, ConcentrationChart } from '@/components/dashboard';
-import { assessDataQuality, collectDeadlines, DataQualityCard, DeadlineRadar } from '@/components/insights';
+import { assessDataQuality, collectDeadlines, DataQualityCard, DeadlineRadar, entityRollup, EntityRollupCard } from '@/components/insights';
 import { DataTable, EmptyState, LoadingState } from '@/components/ui';
 
+import { KpiTrendCard } from '@/components/governance';
+import { AttentionQueue } from '@/components/AttentionQueue';
 export default function Dashboard(): JSX.Element {
   const navigate = useNavigate();
   const { now } = useWorkspace();
   const { data, loading } = useWorkspaceQuery(async (ctx) => {
-    const [arrangements, functions, scenarios, evidence, policies, suppliers, dependencies, findings, tasks, decisions, reviews, scopeDecisions, exitPlans] = await Promise.all([
-      ctx.repo.list(ctx, 'arrangements'), ctx.repo.list(ctx, 'functions'), ctx.repo.list(ctx, 'scenarios'), ctx.repo.list(ctx, 'evidence'), ctx.repo.list(ctx, 'policies'), ctx.repo.list(ctx, 'suppliers'), ctx.repo.list(ctx, 'dependencies'), ctx.repo.list(ctx, 'findings'), deriveTasks(ctx, ctx.now.slice(0, 10)), ctx.repo.list(ctx, 'decisions'), ctx.repo.list(ctx, 'reviews'), ctx.repo.list(ctx, 'scopeDecisions'), ctx.repo.list(ctx, 'exitPlans'),
+    const [arrangements, functions, scenarios, evidence, policies, suppliers, dependencies, findings, tasks, decisions, reviews, scopeDecisions, exitPlans, entities] = await Promise.all([
+      ctx.repo.list(ctx, 'arrangements'), ctx.repo.list(ctx, 'functions'), ctx.repo.list(ctx, 'scenarios'), ctx.repo.list(ctx, 'evidence'), ctx.repo.list(ctx, 'policies'), ctx.repo.list(ctx, 'suppliers'), ctx.repo.list(ctx, 'dependencies'), ctx.repo.list(ctx, 'findings'), deriveTasks(ctx, ctx.now.slice(0, 10)), ctx.repo.list(ctx, 'decisions'), ctx.repo.list(ctx, 'reviews'), ctx.repo.list(ctx, 'scopeDecisions'), ctx.repo.list(ctx, 'exitPlans'), ctx.repo.list(ctx, 'entities'),
     ]);
     const policy = policies.find((item) => item.status === 'APPROVED' && !item.archivedAt) ?? null;
     const results = scenarios.map((scenario) => assessScenario(scenario, evidence, ctx.now.slice(0, 10)));
@@ -29,6 +31,7 @@ export default function Dashboard(): JSX.Element {
       concentration: concentrationReport(arrangements, suppliers, functions, dependencies),
       evidence,
       deadlines: collectDeadlines({ asOf, evidence, decisions, arrangements, reviews }),
+      entities,
       quality: assessDataQuality({ functions, arrangements, scenarios, scopeDecisions, suppliers, evidence, exitPlans, asOf }),
     };
   }, [now]);
@@ -45,9 +48,10 @@ export default function Dashboard(): JSX.Element {
       <header className="page-header">
         <div>
           <h1>Executive dashboard</h1>
-          <p>Arrangement-level exposure, open governance work and concentration. Unknown evidence and risk are disclosed, not averaged away.</p>
+          <p>What needs your attention now, how the portfolio stands, and where information is still missing.</p>
         </div>
       </header>
+      <AttentionQueue deadlines={data.deadlines} tasks={data.tasks} quality={data.quality} overdueFindings={overdue.length} asOf={now.slice(0, 10)} onOpen={(path) => navigate(path)} />
       <div className="kpi-grid">
         <KpiCard label="Active arrangements" value={active.length} detail={`${data.arrangements.length} total arrangements`} onClick={() => navigate('/app/arrangements')} />
         <KpiCard label="High / critical risk" value={highRiskIds.size} detail={data.portfolio ? `${data.portfolio.aboveAppetiteCount} above appetite` : 'No approved policy'} onClick={() => navigate('/app/risks')} />
@@ -65,6 +69,14 @@ export default function Dashboard(): JSX.Element {
         <DeadlineRadar items={data.deadlines} onOpen={(path) => navigate(path)} />
         <DataQualityCard rows={data.quality} onOpen={(path) => navigate(path)} />
       </div>
+      <div style={{ marginTop: '1.5rem' }}>
+        <EntityRollupCard rows={entityRollup({
+          entities: data.entities,
+          arrangements: data.arrangements,
+          highRiskArrangementIds: highRiskIds,
+          overdueFindingArrangementIds: new Set(overdue.map((finding) => finding.arrangementId)),
+        })} />
+      </div>
       <section className="card" style={{ marginTop: '1.5rem' }}>
         <h2>Due work</h2>
         {data.tasks.length === 0 ? <EmptyState title="No deterministic tasks" description="Use monitoring refresh to derive current governance work." /> : (
@@ -80,6 +92,7 @@ export default function Dashboard(): JSX.Element {
           />
         )}
       </section>
+          <KpiTrendCard />
     </section>
   );
 }

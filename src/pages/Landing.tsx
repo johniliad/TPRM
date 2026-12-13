@@ -10,7 +10,12 @@ export default function Landing(): JSX.Element {
       <div className="landing-inner">
         <nav className="landing-nav" aria-label="Public">
           <span className="brand"><ShieldCheck aria-hidden="true" /> TPRM</span>
-          <Link className="button button-primary" to="/app">Launch synthetic workspace</Link>
+          <span className="button-row">
+            <Link className="button" to="/about">About</Link>
+            <Link className="button" to="/about#disclaimer">Disclaimer</Link>
+            <a className="button" href="https://www.iliadis.net/" target="_blank" rel="noopener noreferrer">iliadis.net</a>
+            <Link className="button button-primary" to="/app">Launch synthetic workspace</Link>
+          </span>
         </nav>
         <section className="hero">
           <p className="status-badge">P0 browser-local demonstration</p>
@@ -24,13 +29,24 @@ export default function Landing(): JSX.Element {
             {lifecycle.map((stage) => <span key={stage}>{stage}</span>)}
           </div>
           <div className="notice">
-            <strong>Synthetic data only.</strong> The demo stores records in this browser using IndexedDB, makes no
-            network calls, performs no regulatory filing and does not provide a compliance certification or legal opinion.
+            <strong>Demonstration only — do not input any real data.</strong> This application is provided solely
+            as a demonstration of what a TPRM application should do. It is not meant to be used by anyone to input
+            any real data here: do not enter real supplier, contract, personal, financial or organisational data.
+            The demo stores records in this browser using IndexedDB, performs no regulatory filing and does not
+            provide a compliance certification, professional advice or legal opinion.{' '}
+            <Link to="/about#disclaimer">Read the full disclaimer</Link>.
           </div>
           <div className="button-row">
             <Link className="button button-primary" to="/app">Open demo</Link>
             <Link className="button" to="/app/help">Methodology and limitations</Link>
           </div>
+          <footer className="landing-footer" style={{ marginTop: '2rem', fontSize: '0.875rem' }}>
+            <p>
+              <a href="https://www.iliadis.net/#john-iliadis" target="_blank" rel="noopener noreferrer">Built by Dr. John ILIADIS</a>
+              {' · '}Third Party Risk Assessment{' · '}
+              <Link to="/about">About this product</Link>
+            </p>
+          </footer>
         </section>
       </div>
     </main>

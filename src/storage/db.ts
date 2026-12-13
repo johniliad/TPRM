@@ -31,6 +31,12 @@ export class TprmDatabase extends Dexie {
   public auditEvents!: Table<TableMap['auditEvents'], string>;
   public tasks!: Table<TableMap['tasks'], string>;
   public snapshots!: Table<TableMap['snapshots'], string>;
+  public externalSignals!: Table<TableMap['externalSignals'], string>;
+  public questionnaires!: Table<TableMap['questionnaires'], string>;
+  public riskExceptions!: Table<TableMap['riskExceptions'], string>;
+  public obligations!: Table<TableMap['obligations'], string>;
+  public kpiSnapshots!: Table<TableMap['kpiSnapshots'], string>;
+  public questionnaireMappings!: Table<TableMap['questionnaireMappings'], string>;
 
   constructor(name = 'iliadis-tprm-v1') {
     super(name);
@@ -64,6 +70,16 @@ export class TprmDatabase extends Dexie {
       auditEvents: 'id, workspaceId, [workspaceId+id], [workspaceId+at], entityType, entityId, at',
       tasks: 'id, workspaceId, [workspaceId+id], arrangementId, ownerId, dueDate, state, &[workspaceId+dedupeKey]',
       snapshots: 'id, workspaceId, [workspaceId+id], assessmentId, capturedAt, hash',
+    });
+    this.version(2).stores({
+      externalSignals: 'id, workspaceId, [workspaceId+id], supplierId, state, severity, observedAt',
+      questionnaires: 'id, workspaceId, [workspaceId+id], arrangementId, supplierId, state',
+    });
+    this.version(3).stores({
+      riskExceptions: 'id, workspaceId, [workspaceId+id], arrangementId, state, expiresOn',
+      obligations: 'id, workspaceId, [workspaceId+id], arrangementId, contractId, state, dueDate',
+      kpiSnapshots: 'id, workspaceId, [workspaceId+id], capturedAt',
+      questionnaireMappings: 'id, workspaceId, [workspaceId+id], controlId, frameworkLabel',
     });
   }
 }

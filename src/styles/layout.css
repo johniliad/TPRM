@@ -83,3 +83,59 @@
   .app-main { padding: var(--space-4); }
   .app-footer { display: block; }
 }
+
+.header-links {
+  display: inline-flex;
+  gap: 0.9rem;
+  align-items: center;
+  margin-left: 0.75rem;
+}
+.header-links a {
+  color: inherit;
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+.header-links a:hover {
+  text-decoration: underline;
+}
+.footer-description {
+  max-width: 34rem;
+}
+.footer-description p {
+  margin: 0.15rem 0;
+  font-size: 0.8125rem;
+}
+.footer-disclaimer {
+  font-weight: 600;
+}
+
+.nav-group {
+  margin-bottom: 0.75rem;
+}
+.nav-group-label {
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.75;
+  margin: 0.5rem 0 0.25rem;
+  padding-left: 0.25rem;
+}
+.nav-group a {
+  padding: 0.35rem 0.5rem;
+}
+
+.nav-group summary.nav-group-label {
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+  padding: 0.25rem;
+}
+.nav-group summary.nav-group-label::before {
+  content: '\25B8';
+  display: inline-block;
+  margin-right: 0.4rem;
+  transition: transform 0.15s;
+}
+.nav-group[open] summary.nav-group-label::before {
+  transform: rotate(90deg);
+}
